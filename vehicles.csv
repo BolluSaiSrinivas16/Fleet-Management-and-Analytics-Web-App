@@ -1,0 +1,5 @@
+vid,model,vtype,year,capacity,mileage,engine_type,fuel_type,license_plate,status
+V001,Mercedes-Benz Actros 1845,Truck,2022,25,8.5,OM 471 LA,Diesel,MH-12-AB-5678,Active
+V002,Mercedes-Benz Citaro G,Bus,2023,110,6.2,OM 936 LA,Diesel,MH-05-CD-9012,Active
+V003,Freightliner Cascadia,Truck,2021,30,7.8,DD15,Diesel,KA-14-EF-3456,Active
+V004,Mercedes-Benz Tourismo RHD,Bus,2022,49,5.5,OM 471 LA,Diesel,TN-09-GH-7890,Active

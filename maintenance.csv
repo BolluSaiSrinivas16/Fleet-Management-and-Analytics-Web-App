@@ -1,0 +1,9 @@
+mid,vid,date,type,description,cost,mechanic
+001,V001,2024-01-15,routine,Regular oil change and filter replacement for Actros 1845,185.50,Hans Mueller - Mercedes Service
+002,V002,2024-01-20,inspection,Annual safety inspection for Citaro G articulated bus,220.00,Sarah Wilson - Daimler Certified
+003,V003,2024-02-01,repair,Brake system overhaul for Freightliner Cascadia,575.00,Mike Johnson - Freightliner Service
+004,V004,2024-02-15,routine,Transmission fluid change for Tourismo RHD coach,165.00,Antonio Garcia - Mercedes Service
+005,V001,2024-03-01,emergency,Turbocharger replacement for Actros heavy-duty truck,1250.00,Hans Mueller - Mercedes Service
+006,V002,2024-03-10,routine,Air conditioning system maintenance for city bus,285.00,Sarah Wilson - Daimler Certified
+007,V003,2024-03-20,inspection,DOT compliance inspection for long-haul truck,145.00,Mike Johnson - Freightliner Service
+008,V004,2024-04-05,repair,Suspension system repair for luxury coach,720.00,Antonio Garcia - Mercedes Service

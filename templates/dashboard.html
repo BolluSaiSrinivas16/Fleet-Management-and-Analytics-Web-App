@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fleet Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .dashboard-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .nav-links {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .nav-links a {
+      margin: 0 10px;
+      text-decoration: none;
+      color: #007bff;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 4px;
+      border: 1px solid #007bff;
+    }
+
+    .nav-links a:hover {
+      background: #007bff;
+      color: white;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 25px;
+      margin: 30px 0;
+    }
+
+    .chart-container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .chart-container h3 {
+      text-align: center;
+      margin-bottom: 15px;
+      color: #333;
+      font-size: 16px;
+    }
+
+    .chart-container canvas {
+      width: 100% !important;
+      height: 280px !important;
+    }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat-card h4 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      font-weight: normal;
+    }
+
+    .stat-card .number {
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    @media (max-width: 768px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-container">
+    <div class="header">
+      <h1>🚛 Daimler Fleet Analytics Dashboard 🚌</h1>
+    </div>
+
+    <div class="nav-links">
+      <a href="{{ url_for('index') }}">Add Vehicle</a>
+      <a href="{{ url_for('view_fleet') }}">View Fleet</a>
+      <a href="{{ url_for('fleet_summary') }}">Summary</a>
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('view_maintenance') }}">Maintenance</a>
+    </div>
+
+    <div class="stats-summary">
+      <div class="stat-card">
+        <h4>Total Vehicles</h4>
+        <div class="number">{{ trucks + buses }}</div>
+      </div>
+      <div class="stat-card">
+        <h4>Trucks</h4>
+        <div class="number">{{ trucks }}</div>
+      </div>
+      <div class="stat-card">
+        <h4>Buses</h4>
+        <div class="number">{{ buses }}</div>
+      </div>
+      <div class="stat-card">
+        <h4>Maintenance Records</h4>
+        <div class="number">{{ maintenance_by_type.values()|sum or 0 }}</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-container">
+        <h3>Vehicle Type Distribution</h3>
+        <canvas id="vehicleTypeChart"></canvas>
+      </div>
+
+      <div class="chart-container">
+        <h3>Fuel Efficiency by Vehicle</h3>
+        <canvas id="mileageChart"></canvas>
+      </div>
+
+      {% if vehicle_models %}
+      <div class="chart-container">
+        <h3>Vehicle Models in Fleet</h3>
+        <canvas id="modelsChart"></canvas>
+      </div>
+      {% endif %}
+
+      <div class="chart-container">
+        <h3>Maintenance Types Distribution</h3>
+        <canvas id="maintenanceTypeChart"></canvas>
+      </div>
+
+      <div class="chart-container">
+        <h3>Monthly Maintenance Costs</h3>
+        <canvas id="maintenanceCostChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Chart 1: Vehicle Type Distribution
+    const vehicleTypeCtx = document.getElementById('vehicleTypeChart').getContext('2d');
+    new Chart(vehicleTypeCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Trucks', 'Buses'],
+        datasets: [{
+          data: [{{ trucks }}, {{ buses }}],
+          backgroundColor: ['#FF6384', '#36A2EB'],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' }
+        }
+      }
+    });
+
+    // Chart 2: Mileage by Vehicle
+    const mileageCtx = document.getElementById('mileageChart').getContext('2d');
+    new Chart(mileageCtx, {
+      type: 'bar',
+      data: {
+        labels: [{% for vid in vehicle_ids %}'{{ vid }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+          label: 'Fuel Efficiency (km/l)',
+          data: [{% for mileage in mileage_values %}{{ mileage }}{% if not loop.last %}, {% endif %}{% endfor %}],
+          backgroundColor: '#4BC0C0',
+          borderColor: '#4BC0C0',
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: 'km/l' }
+          }
+        }
+      }
+    });
+
+    {% if vehicle_models %}
+    // Chart 3: Vehicle Models
+    const modelsCtx = document.getElementById('modelsChart').getContext('2d');
+    const modelCounts = {};
+    const models = [{% for model in vehicle_models %}'{{ model }}'{% if not loop.last %}, {% endif %}{% endfor %}];
+
+    models.forEach(model => {
+      modelCounts[model] = (modelCounts[model] || 0) + 1;
+    });
+
+    new Chart(modelsCtx, {
+      type: 'pie',
+      data: {
+        labels: Object.keys(modelCounts),
+        datasets: [{
+          data: Object.values(modelCounts),
+          backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' }
+        }
+      }
+    });
+    {% endif %}
+
+    // Chart 4: Maintenance Types
+    const maintenanceTypeCtx = document.getElementById('maintenanceTypeChart').getContext('2d');
+    const maintenanceTypes = [{% for mtype in maintenance_by_type.keys() %}'{{ mtype.capitalize() }}'{% if not loop.last %}, {% endif %}{% endfor %}];
+    const maintenanceTypeCounts = [{% for count in maintenance_by_type.values() %}{{ count }}{% if not loop.last %}, {% endif %}{% endfor %}];
+
+    new Chart(maintenanceTypeCtx, {
+      type: 'bar',
+      data: {
+        labels: maintenanceTypes.length > 0 ? maintenanceTypes : ['No Data'],
+        datasets: [{
+          label: 'Number of Records',
+          data: maintenanceTypeCounts.length > 0 ? maintenanceTypeCounts : [0],
+          backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0'],
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    });
+
+    // Chart 5: Monthly Maintenance Costs
+    const maintenanceCostCtx = document.getElementById('maintenanceCostChart').getContext('2d');
+    const maintenanceMonths = [{% for month in maintenance_months %}'{{ month }}'{% if not loop.last %}, {% endif %}{% endfor %}];
+    const maintenanceCosts = [{% for cost in maintenance_costs %}{{ cost }}{% if not loop.last %}, {% endif %}{% endfor %}];
+
+    new Chart(maintenanceCostCtx, {
+      type: 'line',
+      data: {
+        labels: maintenanceMonths.length > 0 ? maintenanceMonths : ['No Data'],
+        datasets: [{
+          label: 'Cost ($)',
+          data: maintenanceCosts.length > 0 ? maintenanceCosts : [0],
+          borderColor: '#FF9F40',
+          backgroundColor: 'rgba(255, 159, 64, 0.1)',
+          borderWidth: 3,
+          fill: true,
+          tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: 'Cost ($)' }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
